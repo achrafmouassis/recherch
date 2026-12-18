@@ -97,7 +97,7 @@ class DINOv2Wrapper(VisionTransformerWrapper):
     MODELS = ("dinov2_vits14", "dinov2_vitb14", "dinov2_vitl14", "dinov2_vitg14")
 
     def load_model(self):
-        model = torch.hub.load('facebookresearch/dinov2', self.model_name)
+        model = torch.hub.load('facebookresearch/dinov2', self.model_name, trust_repo=True)
         model.eval()
         self.patch_size = model.patch_size
         self.transform = self._dino_transform()

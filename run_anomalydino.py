@@ -20,6 +20,8 @@ def parse_args():
                         help="Name of the backbone model, e.g., 'dinov2_vits14', 'dinov2_vitb14', 'dinov2_vitl14', 'dinov2_vitg14', 'dinov3_vits16', 'dinov3_vitb16', 'dinov3_vitl16', or 'vit_b_16'.")
     parser.add_argument("--data_root", type=str, default="data/mvtec_anomaly_detection",
                         help="Path to the root directory of the dataset.")
+    parser.add_argument("--objects", nargs="+",
+                        help="Run only the specified dataset categories.")
     parser.add_argument("--preprocess", type=str, default="agnostic", choices=PREPROCESS_OPTIONS,
                         help="Preprocessing (masking & rotation) setting, see 'get_dataset_info' in src/utils.py.")
     parser.add_argument("--resolution", type=int, default=448,
@@ -69,11 +71,21 @@ if __name__=="__main__":
         print(f"Requested to repeat the experiments {args.num_seeds} time(s).")
 
     objects, object_anomalies, masking_default, rotation_default = get_dataset_info(args.dataset, args.preprocess, data_path=args.data_root)
+    if args.objects:
+        unknown = set(args.objects) - set(objects)
+        if unknown:
+            raise SystemExit(f"Unknown categories: {', '.join(sorted(unknown))}")
+        objects = list(dict.fromkeys(args.objects))
 
     # set CUDA device (e.g., 'cuda:1' -> only GPU 1 is visible, then addressed as 'cuda')
     if args.device.startswith("cuda:"):
         os.environ["CUDA_VISIBLE_DEVICES"] = args.device.split(":")[1]
-    model = get_model(args.model_name, 'cuda', smaller_edge_size=args.resolution, layers=args.layer)
+        device = "cuda"
+    else:
+        device = args.device
+    if device == "cpu":
+        args.faiss_on_cpu = True
+    model = get_model(args.model_name, device, smaller_edge_size=args.resolution, layers=args.layer)
 
     if not args.model_name.startswith("dinov2"):
         masking_default = {o: False for o in objects}
